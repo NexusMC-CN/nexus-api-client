@@ -1,0 +1,22 @@
+{
+  "name": "nexus-api-client-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "11.25.0",
+      "onFail": "error"
+    }
+  },
+  "engines": {
+    "node": "^22.19.0 || ^24.11.0 || >=26.0.0",
+    "pnpm": "11.25.0"
+  },
+  "scripts": {
+    "build": "pnpm --dir sdk/npm build && go -C sdk/go build ./...",
+    "test": "pnpm --dir sdk/npm build && pnpm --dir sdk/npm test && go -C sdk/go test ./...",
+    "sdk:check": "pnpm --dir sdk/npm pack:check && go -C sdk/go vet ./... && go -C sdk/go mod verify"
+  }
+}

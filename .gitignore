@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.pack-check-*/
+*.tgz
+*.test
+coverage.out
+go.work
+go.work.sum
+.env
+.env.*
+!.env.example

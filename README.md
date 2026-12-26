@@ -1,2 +1,27 @@
-# nexussdk
-NexusMC 开放中心开发包
+# Nexus API Client
+
+NexusMC 开放中心开发包，提供 TypeScript（ESM）和 Go 客户端，用于访问 Platform v1 HTTP API。
+
+## 客户端 SDK
+
+- [npm SDK](sdk/npm/README.md) 位于 `sdk/npm`，包名为 `@nexusmc/nexus-api-client`。
+- [Go SDK](sdk/go/README.md) 位于 `sdk/go`，模块路径为 `github.com/NexusMC-CN/nexus-api-client/sdk/go`。
+
+## 独立构建与验证
+
+使用 Node.js 及 pnpm 版本见 `package.json`，Go 版本见 `sdk/go/go.mod`。在仓库根目录运行以下命令。
+
+```sh
+pnpm --dir sdk/npm install --frozen-lockfile
+pnpm build
+pnpm test
+pnpm sdk:check
+```
+
+`pnpm sdk:check` 验证 npm tarball 的文件清单、独立安装与类型声明，并运行 Go 的 `vet` 和模块校验。Go SDK 的版本标签使用 `sdk/go/vX.Y.Z` 格式。
+
+## API 覆盖范围
+
+两套 SDK 提供 `/v1/site`、`/v1/personal` 和 `/v1/oauth2` 下的 51 个契约操作。网关的知识库与 Bot 操作暂未纳入 SDK。
+
+[契约测试快照](contract/platform-v1.json) 保存这 51 个操作的标识、HTTP 方法、公开路径和认证模式。测试用它分别核对两套客户端。维护者新增或修改 SDK 操作时，应以 `forum-web` 的 Platform v1 网关契约为准，同步更新快照及其 `sourceRevision`。

@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+const root = fileURLToPath(new URL('..', import.meta.url));
+const run = (args, cwd = root) => { const result = spawnSync(process.execPath, args, { cwd, encoding: 'utf8', windowsHide: true }); if (result.status !== 0) throw new Error(`${result.stdout}\n${result.stderr}`); return result; };
+const temporary = mkdtempSync(join(tmpdir(), 'nexus-api-sdk-'));
+const packageOutput = mkdtempSync(join(root, '.pack-check-'));
+if (dirname(resolve(packageOutput)) !== resolve(root) || !basename(packageOutput).startsWith('.pack-check-')) throw new Error('Unexpected pack output path');
+try {
+  run(['scripts/build.mjs']);
+  const packArgs = ['--config.ignore-scripts=true', 'pack', '--pack-destination', basename(packageOutput), '--json'];
+  const raw = spawnSync(process.platform === 'win32' ? 'cmd.exe' : 'pnpm', process.platform === 'win32' ? ['/d', '/s', '/c', `pnpm ${packArgs.join(' ')}`] : packArgs, { cwd: root, encoding: 'utf8', windowsHide: true });
+  assert.equal(raw.status, 0, `${raw.stdout}\n${raw.stderr}\n${raw.error?.message ?? ''}`);
+  const parsed = JSON.parse(raw.stdout);
+  const packed = Array.isArray(parsed) ? parsed[0] : parsed;
+  const files = packed.files.map(file => file.path).sort();
+  assert.deepEqual(files, ['README.md', 'dist/index.d.ts', 'dist/index.js', 'package.json'].sort());
+  const archiveName = basename(packed.filename);
+  const generatedArchive = join(packageOutput, archiveName);
+  assert.ok(existsSync(generatedArchive), 'pnpm pack must produce one installable tarball');
+  copyFileSync(generatedArchive, join(temporary, archiveName));
+  const archive = `./${archiveName}`;
+  writeFileSync(join(temporary, 'package.json'), JSON.stringify({ private: true, type: 'module', dependencies: { '@nexusmc/nexus-api-client': `file:${archive}` } }));
+  const installCommand = `pnpm install --offline --ignore-scripts`;
+  const installed = spawnSync(process.platform === 'win32' ? 'cmd.exe' : 'pnpm', process.platform === 'win32' ? ['/d', '/s', '/c', installCommand] : ['install', '--offline', '--ignore-scripts'], { cwd: temporary, encoding: 'utf8', windowsHide: true });
+  assert.equal(installed.status, 0, `${installed.stdout}\n${installed.stderr}`);
+  assert.ok(existsSync(join(temporary, 'node_modules', '@nexusmc', 'nexus-api-client', 'dist', 'index.js')));
+  const consumer = join(temporary, 'consumer.mjs'); writeFileSync(consumer, `import { createNexusApiClient } from '@nexusmc/nexus-api-client'; const c=createNexusApiClient({baseUrl:'https://example.test',fetch:async()=>new Response(JSON.stringify({ok:true}))}); if((await c.site.getHome()).ok!==true) throw new Error('consumer failed');`); assert.equal(run([consumer], temporary).status, 0); console.log(`pack contents: ${files.join(', ')}`);
+  const typedConsumer = join(temporary, 'consumer.mts');
+  writeFileSync(typedConsumer, `import { createNexusApiClient } from '@nexusmc/nexus-api-client'; const api=createNexusApiClient({baseUrl:'https://example.test'}); const result=await api.site.listResources<{items:Array<{slug:string}>}>(); if(!('notModified' in result)&&!('location' in result)){ const slug:string=result.items[0].slug; void slug; }`);
+  const require = createRequire(import.meta.url);
+  run([require.resolve('typescript/bin/tsc'), '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--lib', 'ES2022,DOM', typedConsumer], temporary);
+  console.log('consumer package import and TypeScript declaration check passed');
+} finally {
+  rmSync(temporary, { recursive: true, force: true });
+  rmSync(packageOutput, { recursive: true, force: true });
+}

@@ -1,0 +1,46 @@
+{
+  "name": "@nexusmc/nexus-api-client",
+  "version": "0.1.0",
+  "description": "Node.js ESM client for the frozen NexusMC Platform v1 HTTP API",
+  "type": "module",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": "^22.19.0 || ^24.11.0 || >=26.0.0",
+    "pnpm": "11.25.0"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "pack:check": "node scripts/pack-check.mjs",
+    "prepack": "pnpm build"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "24.19.2"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "README.md",
+    "package.json"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusMC-CN/nexus-api-client.git",
+    "directory": "sdk/npm"
+  }
+}

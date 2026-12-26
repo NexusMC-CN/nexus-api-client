@@ -1,0 +1,2 @@
+# The npm SDK has its own lockfile and can be installed independently.
+packages: []

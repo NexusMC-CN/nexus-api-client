@@ -1,0 +1,10 @@
+import { rmSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+const root = fileURLToPath(new URL('..', import.meta.url));
+rmSync(resolve(root, 'dist'), { recursive: true, force: true });
+const require = createRequire(import.meta.url);
+const result = spawnSync(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', resolve(root, 'tsconfig.json')], { cwd: root, stdio: 'inherit' });
+process.exitCode = result.status ?? 1;

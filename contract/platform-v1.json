@@ -1,0 +1,312 @@
+{
+  "version": "platform-v1",
+  "sourceRevision": "3b54d754eb166304f1e49cca03ddfcc389f073a4",
+  "operations": [
+    {
+      "key": "site.searchContent",
+      "method": "GET",
+      "path": "/v1/site/search",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.suggestContent",
+      "method": "GET",
+      "path": "/v1/site/search/suggest",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.browseResources",
+      "method": "GET",
+      "path": "/v1/site/browse",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.getHome",
+      "method": "GET",
+      "path": "/v1/site/home",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.listCapabilities",
+      "method": "GET",
+      "path": "/v1/site/capabilities",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.listBlocks",
+      "method": "GET",
+      "path": "/v1/site/blocks",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.listGaps",
+      "method": "GET",
+      "path": "/v1/site/gaps",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.checkCompatibility",
+      "method": "GET",
+      "path": "/v1/site/check",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.listResources",
+      "method": "GET",
+      "path": "/v1/site/resources",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "site.findResourceNames",
+      "method": "GET",
+      "path": "/v1/site/resources/names",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "site.getResource",
+      "method": "GET",
+      "path": "/v1/site/resources/{slug}",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "site.resourceReleases",
+      "method": "GET",
+      "path": "/v1/site/resources/{slug}/releases",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "site.resourceUpdates",
+      "method": "GET",
+      "path": "/v1/site/resources/{slug}/updates",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "site.getResourceMentions",
+      "method": "GET",
+      "path": "/v1/site/resources/{slug}/mentions",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.listPosts",
+      "method": "GET",
+      "path": "/v1/site/posts",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "site.getPost",
+      "method": "GET",
+      "path": "/v1/site/posts/{id}",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "site.postReplies",
+      "method": "GET",
+      "path": "/v1/site/posts/{id}/replies",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "site.listTags",
+      "method": "GET",
+      "path": "/v1/site/tags",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.getTag",
+      "method": "GET",
+      "path": "/v1/site/tags/{slug}",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "personal.personalListResources",
+      "method": "GET",
+      "path": "/v1/personal/resources",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.createResource",
+      "method": "POST",
+      "path": "/v1/personal/resources",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalFindResourceNames",
+      "method": "GET",
+      "path": "/v1/personal/resources/names",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalGetResource",
+      "method": "GET",
+      "path": "/v1/personal/resources/{slug}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.updateResource",
+      "method": "PATCH",
+      "path": "/v1/personal/resources/{slug}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.deleteResource",
+      "method": "DELETE",
+      "path": "/v1/personal/resources/{slug}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalResourceReleases",
+      "method": "GET",
+      "path": "/v1/personal/resources/{slug}/releases",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalResourceUpdates",
+      "method": "GET",
+      "path": "/v1/personal/resources/{slug}/updates",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalListPosts",
+      "method": "GET",
+      "path": "/v1/personal/posts",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.createPost",
+      "method": "POST",
+      "path": "/v1/personal/posts",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalGetPost",
+      "method": "GET",
+      "path": "/v1/personal/posts/{id}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.updatePost",
+      "method": "PATCH",
+      "path": "/v1/personal/posts/{id}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.deletePost",
+      "method": "DELETE",
+      "path": "/v1/personal/posts/{id}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalPostReplies",
+      "method": "GET",
+      "path": "/v1/personal/posts/{id}/replies",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.listOwnResources",
+      "method": "GET",
+      "path": "/v1/personal/users/{id}/resources",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.createRelease",
+      "method": "POST",
+      "path": "/v1/personal/resources/{slug}/release",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.updateRelease",
+      "method": "PATCH",
+      "path": "/v1/personal/resources/{slug}/releases/{id}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.listOwnPosts",
+      "method": "GET",
+      "path": "/v1/personal/users/{id}/posts",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.replyPost",
+      "method": "POST",
+      "path": "/v1/personal/posts/{id}/reply",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.changePostState",
+      "method": "PUT",
+      "path": "/v1/personal/posts/{id}/state",
+      "auth": "required-machine"
+    },
+    {
+      "key": "oauth.listOAuthScopes",
+      "method": "GET",
+      "path": "/v1/oauth2/scopes",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "oauth.authorizeOAuth",
+      "method": "GET",
+      "path": "/v1/oauth2/authorize",
+      "auth": "optional-cookie"
+    },
+    {
+      "key": "oauth.exchangeOAuthToken",
+      "method": "POST",
+      "path": "/v1/oauth2/token",
+      "auth": "confidential-client"
+    },
+    {
+      "key": "oauth.revokeOAuthToken",
+      "method": "POST",
+      "path": "/v1/oauth2/revoke",
+      "auth": "confidential-client"
+    },
+    {
+      "key": "oauth.getOAuthUserinfo",
+      "method": "GET",
+      "path": "/v1/oauth2/userinfo",
+      "auth": "required-oauth"
+    },
+    {
+      "key": "site.listOrganizations",
+      "method": "GET",
+      "path": "/v1/site/organizations",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "site.getOrganization",
+      "method": "GET",
+      "path": "/v1/site/organizations/{slug}",
+      "auth": "anonymous-only"
+    },
+    {
+      "key": "personal.getMe",
+      "method": "GET",
+      "path": "/v1/personal/me",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalListOrganizations",
+      "method": "GET",
+      "path": "/v1/personal/organizations",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.personalGetOrganization",
+      "method": "GET",
+      "path": "/v1/personal/organizations/{slug}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.createOrganization",
+      "method": "POST",
+      "path": "/v1/personal/organizations",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.updateOrganization",
+      "method": "PUT",
+      "path": "/v1/personal/organizations/{slug}",
+      "auth": "required-machine"
+    }
+  ]
+}

@@ -31,7 +31,7 @@ try {
   assert.ok(existsSync(join(temporary, 'node_modules', '@nexusmc', 'nexus-api-client', 'dist', 'index.js')));
   const consumer = join(temporary, 'consumer.mjs'); writeFileSync(consumer, `import { createNexusApiClient } from '@nexusmc/nexus-api-client'; const c=createNexusApiClient({baseUrl:'https://example.test',fetch:async()=>new Response(JSON.stringify({ok:true}))}); if((await c.site.getHome()).ok!==true) throw new Error('consumer failed');`); assert.equal(run([consumer], temporary).status, 0); console.log(`pack contents: ${files.join(', ')}`);
   const typedConsumer = join(temporary, 'consumer.mts');
-  writeFileSync(typedConsumer, `import { createNexusApiClient } from '@nexusmc/nexus-api-client'; const api=createNexusApiClient({baseUrl:'https://example.test'}); const result=await api.site.listResources<{items:Array<{slug:string}>}>(); if(!('notModified' in result)&&!('location' in result)){ const slug:string=result.items[0].slug; void slug; }`);
+  writeFileSync(typedConsumer, `import { createNexusApiClient } from '@nexusmc/nexus-api-client'; const api=createNexusApiClient({baseUrl:'https://example.test',token:'fixture'}); void api.bot.replyBotEvent; void api.personal.createKnowledgeBase; const result=await api.site.listResources<{items:Array<{slug:string}>}>(); if(!('notModified' in result)&&!('location' in result)){ const slug:string=result.items[0].slug; void slug; }`);
   const require = createRequire(import.meta.url);
   run([require.resolve('typescript/bin/tsc'), '--noEmit', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--lib', 'ES2022,DOM', typedConsumer], temporary);
   console.log('consumer package import and TypeScript declaration check passed');

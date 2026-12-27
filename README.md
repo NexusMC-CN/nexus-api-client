@@ -1,11 +1,13 @@
 # Nexus API Client
 
-NexusMC 开放中心开发包，提供 TypeScript（ESM）和 Go 客户端，用于访问 Platform v1 HTTP API。
+NexusMC 开放中心开发包，提供 TypeScript（ESM）和 Go 客户端，通过 API 网关访问 Platform v1 HTTP API。
 
 ## 客户端 SDK
 
 - [npm SDK](sdk/npm/README.md) 位于 `sdk/npm`，包名为 `@nexusmc/nexus-api-client`。
 - [Go SDK](sdk/go/README.md) 位于 `sdk/go`，模块路径为 `github.com/NexusMC-CN/nexus-api-client/sdk/go`。
+
+本地网关的默认地址为 `http://127.0.0.1:4520`。部署时使用接口参考列出的 API 网关 origin，路径由客户端拼接。
 
 ## 独立构建与验证
 
@@ -22,6 +24,6 @@ pnpm sdk:check
 
 ## API 覆盖范围
 
-两套 SDK 提供 `/v1/site`、`/v1/personal` 和 `/v1/oauth2` 下的 51 个契约操作。网关的知识库与 Bot 操作暂未纳入 SDK。
+两套 SDK 提供 `/v1/site`、`/v1/personal`、`/v1/oauth2` 和 `/v1/bots` 下的 78 个 HTTP 操作，涵盖公开内容、个人内容管理、应用授权及机器人事件查询和回复。机器人事件流使用独立的 WebSocket 接口。
 
-[契约测试快照](contract/platform-v1.json) 保存这 51 个操作的标识、HTTP 方法、公开路径和认证模式。测试用它分别核对两套客户端。维护者新增或修改 SDK 操作时，应以 `forum-web` 的 Platform v1 网关契约为准，同步更新快照及其 `sourceRevision`。
+[契约测试快照](contract/platform-v1.json) 保存各操作的标识、HTTP 方法、公开路径和认证模式。测试用它分别核对两套客户端。维护者新增或修改 SDK 操作时，应以 `forum-web` 的 Platform v1 网关契约为准，同步更新快照及其 `sourceRevision`。

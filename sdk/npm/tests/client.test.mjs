@@ -45,7 +45,10 @@ test('exposes every frozen platform-v1 operation and rejects invalid 304', async
   const contract = JSON.parse(readFileSync(contractPath, 'utf8'));
   const calls = [];
   const client = createNexusApiClient({ baseUrl: 'https://example.test', token: 'test-token', fetch: async (url, init) => { calls.push({ url: new URL(url), init }); return response({}); } });
-  assert.equal(contract.operations.length, 51);
+  assert.equal(contract.operations.length, 78);
+  assert.deepEqual(['site', 'personal', 'oauth', 'bot'].flatMap(namespace =>
+    Object.keys(client[namespace] ?? {}).map(method => namespace + '.' + method),
+  ).sort(), contract.operations.map(operation => operation.key).sort());
   for (const operation of contract.operations) {
     const [namespace, method] = operation.key.split('.');
     assert.equal(typeof client[namespace][method], 'function', operation.key);
@@ -53,13 +56,17 @@ test('exposes every frozen platform-v1 operation and rejects invalid 304', async
     const expectedPath = operation.path.replace(/\{[^}]+\}/g, 'test-value');
     const request = { params };
     if (!['GET', 'HEAD', 'DELETE'].includes(operation.method)) request.body = {};
+    if (operation.key === 'bot.replyBotEvent') {
+      request.body = { event_id: '01ARZ3NDEKTSV4RRFFQ69G5FAV', action_key: 'reply-1', content: 'Hello' };
+    }
     await client[namespace][method](request);
     const actual = calls.at(-1);
     assert.equal(actual.init.method, operation.method, operation.key);
     assert.equal(actual.url.pathname, expectedPath, operation.key);
     const mode = operation.auth;
-    const expectsBearer = ['optional-machine', 'required-machine', 'required-oauth'].includes(mode);
+    const expectsBearer = ['optional-machine', 'required-machine', 'required-oauth', 'required-bot'].includes(mode);
     assert.equal(actual.init.headers.authorization, expectsBearer ? 'Bearer test-token' : undefined, `${operation.key} auth mode ${mode}`);
+    if (operation.key === 'bot.replyBotEvent') assert.deepEqual(JSON.parse(actual.init.body), request.body);
   }
   const invalid = createNexusApiClient({ baseUrl: 'https://example.test', fetch: async () => new Response(null, { status: 304, headers: { etag: 'x' } }) });
   await assert.rejects(invalid.site.getHome(), e => e.code === 'INVALID_RESPONSE');
@@ -121,4 +128,40 @@ test('enforces gateway URI, body, OAuth body and If-None-Match limits', async ()
 test('builds an OAuth authorization URL for browser navigation', async () => {
   const { buildAuthorizationUrl } = await import('../dist/index.js');
   assert.equal(buildAuthorizationUrl('https://example.test/', { client_id: 'c', response_type: 'code', redirect_uri: 'https://app.test/cb', scope: 'profile:read', code_challenge: 'x', code_challenge_method: 'S256' }), 'https://example.test/v1/oauth2/authorize?client_id=c&response_type=code&redirect_uri=https%3A%2F%2Fapp.test%2Fcb&scope=profile%3Aread&code_challenge=x&code_challenge_method=S256');
+});
+
+
+test('generic requests use the auth policy of the final route', async () => {
+  const calls = [];
+  const client = createNexusApiClient({ baseUrl: 'https://example.test', token: 'bot-token', fetch: async (url, init) => { calls.push([url, init]); return response({}); } });
+  await client.request({ method: 'GET', path: '/v1/personal/knowledge-bases/demo/pages/manage' });
+  assert.equal(calls[0][1].headers.authorization, 'Bearer bot-token');
+  await assert.rejects(client.site.getResource({ params: { slug: '../oauth2/scopes' } }), TypeError);
+  await assert.rejects(client.site.getResource({ params: { slug: '..' } }), TypeError);
+  await assert.rejects(client.request({ method: 'GET', path: '/v1/site/resources/%2e%2e' }), TypeError);
+  assert.equal(calls.length, 1);
+});
+
+test('forwards a personal write key and exposes a gateway busy error without replay', async () => {
+  const calls = [];
+  const client = createNexusApiClient({ baseUrl: 'https://example.test', token: 'token', fetch: async (_url, init) => {
+    calls.push(init);
+    return response({ error: { code: 'CAPACITY_EXCEEDED' } }, { status: 503, headers: { 'Retry-After': '1' } });
+  } });
+  await assert.rejects(client.personal.createKnowledgeBase({ body: {}, idempotencyKey: 'request-001' }),
+    error => error instanceof NexusApiError && error.status === 503 && error.code === 'CAPACITY_EXCEEDED' && error.retryAfter === 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].headers['idempotency-key'], 'request-001');
+  await assert.rejects(client.site.getHome({ idempotencyKey: 'key' }), TypeError);
+  await assert.rejects(client.personal.createPost({ idempotencyKey: 'x'.repeat(161) }), TypeError);
+  assert.equal(calls.length, 1);
+});
+
+test('ignores a malformed Retry-After field and accepts delay seconds and HTTP dates', async () => {
+  const attempts = ['invalid', '1', new Date(Date.now() + 120_000).toUTCString()];
+  const client = createNexusApiClient({ baseUrl: 'https://example.test', fetch: async () =>
+    response({}, { status: 429, headers: { 'Retry-After': attempts.shift() } }) });
+  await assert.rejects(client.site.getHome(), error => error.retryAfter === undefined);
+  await assert.rejects(client.site.getHome(), error => error.retryAfter === 1);
+  await assert.rejects(client.site.getHome(), error => Number.isInteger(error.retryAfter) && error.retryAfter > 0 && error.retryAfter <= 120);
 });

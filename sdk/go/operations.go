@@ -33,6 +33,12 @@ func (s PersonalClient) call(ctx context.Context, method, path string, r Request
 	}
 	return s.c.do(ctx, method, path, r)
 }
+func (b BotClient) call(ctx context.Context, method, path string, r Request) (*Response, error) {
+	if b.c.token == "" || r.NoAuth {
+		return nil, &Error{Code: "missing_bearer", Message: "bot bearer token required"}
+	}
+	return b.c.do(ctx, method, path, r)
+}
 func (s OAuthClient) call(ctx context.Context, method, path string, r Request) (*Response, error) {
 	return s.c.do(ctx, method, path, r)
 }
@@ -100,6 +106,26 @@ func (s SiteClient) ListOrganizations(ctx context.Context, r Request) (*Response
 }
 func (s SiteClient) GetOrganization(ctx context.Context, r Request) (*Response, error) {
 	return s.anon(ctx, http.MethodGet, "/v1/site/organizations/"+pathValue(r, "slug"), r)
+}
+
+func (s SiteClient) ListKnowledgeBases(ctx context.Context, r Request) (*Response, error) {
+	return s.call(ctx, http.MethodGet, "/v1/site/knowledge-bases", r)
+}
+
+func (s SiteClient) GetKnowledgeBase(ctx context.Context, r Request) (*Response, error) {
+	return s.call(ctx, http.MethodGet, "/v1/site/knowledge-bases/"+pathValue(r, "slug"), r)
+}
+
+func (s SiteClient) GetKnowledgePage(ctx context.Context, r Request) (*Response, error) {
+	return s.call(ctx, http.MethodGet, "/v1/site/knowledge-bases/"+pathValue(r, "slug")+"/pages/"+pathValue(r, "page_id"), r)
+}
+
+func (s SiteClient) GetKnowledgePageBySlug(ctx context.Context, r Request) (*Response, error) {
+	return s.call(ctx, http.MethodGet, "/v1/site/knowledge-bases/"+pathValue(r, "slug")+"/page-slugs/"+pathValue(r, "page_slug"), r)
+}
+
+func (s SiteClient) GetKnowledgeTerm(ctx context.Context, r Request) (*Response, error) {
+	return s.call(ctx, http.MethodGet, "/v1/site/knowledge-terms/"+pathValue(r, "name"), r)
 }
 
 func (p PersonalClient) PersonalListResources(ctx context.Context, r Request) (*Response, error) {
@@ -177,6 +203,94 @@ func (p PersonalClient) CreateOrganization(ctx context.Context, r Request) (*Res
 }
 func (p PersonalClient) UpdateOrganization(ctx context.Context, r Request) (*Response, error) {
 	return p.call(ctx, http.MethodPut, "/v1/personal/organizations/"+pathValue(r, "slug"), r)
+}
+
+func (p PersonalClient) PersonalListKnowledgeBases(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/knowledge-bases", r)
+}
+
+func (p PersonalClient) PersonalGetKnowledgeBase(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/knowledge-bases/"+pathValue(r, "slug"), r)
+}
+
+func (p PersonalClient) PersonalGetKnowledgePage(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/pages/"+pathValue(r, "page_id"), r)
+}
+
+func (p PersonalClient) PersonalGetKnowledgePageBySlug(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/page-slugs/"+pathValue(r, "page_slug"), r)
+}
+
+func (p PersonalClient) PersonalGetKnowledgeTerm(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/knowledge-terms/"+pathValue(r, "name"), r)
+}
+
+func (p PersonalClient) ListOwnKnowledgeBases(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/users/me/knowledge-bases", r)
+}
+
+func (p PersonalClient) ListOwnKnowledgeReviews(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/users/me/knowledge-reviews", r)
+}
+
+func (p PersonalClient) ManageKnowledgeBase(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/manage", r)
+}
+
+func (p PersonalClient) ListKnowledgePages(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/pages/manage", r)
+}
+
+func (p PersonalClient) ManageKnowledgePage(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodGet, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/pages/"+pathValue(r, "page_id")+"/manage", r)
+}
+
+func (p PersonalClient) CreateKnowledgeBase(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPost, "/v1/personal/knowledge-bases", r)
+}
+
+func (p PersonalClient) UpdateKnowledgeBase(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPatch, "/v1/personal/knowledge-bases/"+pathValue(r, "slug"), r)
+}
+
+func (p PersonalClient) CreateKnowledgePage(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPost, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/pages", r)
+}
+
+func (p PersonalClient) UpdateKnowledgePage(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPut, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/pages/"+pathValue(r, "page_id"), r)
+}
+
+func (p PersonalClient) UpdateKnowledgeStructure(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPut, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/structure", r)
+}
+
+func (p PersonalClient) SubmitKnowledgeBase(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPost, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/submit", r)
+}
+
+func (p PersonalClient) SubmitKnowledgePage(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPost, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/pages/"+pathValue(r, "page_id")+"/submit", r)
+}
+
+func (p PersonalClient) SubmitKnowledgeStructure(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPost, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/structure/submit", r)
+}
+
+func (p PersonalClient) RequestKnowledgeTerm(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPost, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/terms", r)
+}
+
+func (p PersonalClient) WithdrawKnowledgeReview(ctx context.Context, r Request) (*Response, error) {
+	return p.call(ctx, http.MethodPost, "/v1/personal/knowledge-bases/"+pathValue(r, "slug")+"/reviews/"+pathValue(r, "id")+"/withdraw", r)
+}
+
+func (b BotClient) ListBotEvents(ctx context.Context, r Request) (*Response, error) {
+	return b.call(ctx, http.MethodGet, "/v1/bots/me/events", r)
+}
+
+func (b BotClient) ReplyBotEvent(ctx context.Context, r Request) (*Response, error) {
+	return b.call(ctx, http.MethodPost, "/v1/bots/me/replies", r)
 }
 
 func (o OAuthClient) ListOAuthScopes(ctx context.Context, r Request) (*Response, error) {

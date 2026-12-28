@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"net/url"
 	"os"
 	"reflect"
@@ -197,8 +198,8 @@ func TestGoMethodsMatchEveryFrozenContractOperation(t *testing.T) {
 	if err := json.Unmarshal(content, &contract); err != nil {
 		t.Fatal(err)
 	}
-	if len(contract.Operations) != 51 {
-		t.Fatalf("unexpected frozen operation count: got %d, want 51", len(contract.Operations))
+	if len(contract.Operations) != 78 {
+		t.Fatalf("unexpected frozen operation count: got %d, want 78", len(contract.Operations))
 	}
 	var gotMethod, gotPath, gotAuthorization string
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -226,6 +227,8 @@ func TestGoMethodsMatchEveryFrozenContractOperation(t *testing.T) {
 			receiver = c.Personal
 		case "oauth":
 			receiver = c.OAuth
+		case "bot":
+			receiver = c.Bot
 		default:
 			t.Fatalf("unknown namespace %q", namespace)
 		}
@@ -249,7 +252,7 @@ func TestGoMethodsMatchEveryFrozenContractOperation(t *testing.T) {
 		if gotMethod != operation.Method || gotPath != wantPath {
 			t.Fatalf("%s mapped to %s %s, want %s %s", operation.Key, gotMethod, gotPath, operation.Method, wantPath)
 		}
-		expectsBearer := operation.Auth == "optional-machine" || operation.Auth == "required-machine" || operation.Auth == "required-oauth"
+		expectsBearer := operation.Auth == "optional-machine" || operation.Auth == "required-machine" || operation.Auth == "required-oauth" || operation.Auth == "required-bot"
 		wantAuthorization := ""
 		if expectsBearer {
 			wantAuthorization = "Bearer test-token"
@@ -336,5 +339,107 @@ func TestPathParameterMayContainMissingMarkerText(t *testing.T) {
 	}
 	if gotPath != "/v1/site/resources/name__missing_slug__part" {
 		t.Fatalf("unexpected path %q", gotPath)
+	}
+}
+
+func TestGatewayOverloadExposesRetryHintWithoutRetrying(t *testing.T) {
+	calls := 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Retry-After", "1")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte("{\"error\":{\"code\":\"CAPACITY_EXCEEDED\",\"message\":\"busy\"}}"))
+	}))
+	defer s.Close()
+	c, err := New(s.URL, s.Client(), "token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.Personal.DeletePost(context.Background(), Request{Params: map[string]string{"id": "fixture"}, Headers: map[string]string{"Idempotency-Key": "fixture-once"}})
+	var fault *Error
+	if !errors.As(err, &fault) || fault.Status != 503 || fault.Code != "CAPACITY_EXCEEDED" || fault.RetryAfterSeconds != 1 || fault.HeaderRetryAfter != "1" {
+		t.Fatalf("capacity fault = %#v, %v", fault, err)
+	}
+	if calls != 1 {
+		t.Fatalf("request sent %d times", calls)
+	}
+}
+
+func TestIdempotencyKeyIsOnlyAllowedOnPersonalWrites(t *testing.T) {
+	calls := 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Header.Get("Idempotency-Key") != "fixture-once" {
+			t.Error("missing idempotency key")
+		}
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer s.Close()
+	c, err := New(s.URL, s.Client(), "token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, headers := range []map[string]string{
+		{"Idempotency-Key": " "},
+		{"Idempotency-Key": strings.Repeat("雪", 54)},
+		{"Idempotency-Key": "bad\x7fvalue"},
+		{"Idempotency-Key": "one", "idempotency-key": "two"},
+	} {
+		if _, err = c.Personal.CreatePost(context.Background(), Request{Headers: headers}); !errors.Is(err, ErrInvalidRequest) {
+			t.Errorf("invalid key accepted: %v", err)
+		}
+	}
+	valid := Request{Headers: map[string]string{"Idempotency-Key": "fixture-once"}}
+	if _, err = c.Site.ListResources(context.Background(), valid); !errors.Is(err, ErrInvalidRequest) {
+		t.Errorf("read allowed key: %v", err)
+	}
+	if _, err = c.OAuth.RevokeOAuthToken(context.Background(), valid); !errors.Is(err, ErrInvalidRequest) {
+		t.Errorf("OAuth allowed key: %v", err)
+	}
+	if _, err = c.Personal.CreatePost(context.Background(), valid); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 {
+		t.Fatalf("got %d upstream requests, want 1", calls)
+	}
+}
+
+func TestKeyedBodylessWritesUseFreshStandardTransportConnections(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Idempotency-Key") != "fixture-once" {
+			t.Error("missing idempotency key")
+		}
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer server.Close()
+	client, err := New(server.URL, server.Client(), "token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, request := range []func(context.Context, Request) (*Response, error){client.Personal.CreatePost, client.Personal.DeletePost} {
+		for i := 0; i < 2; i++ {
+			ctx := httptrace.WithClientTrace(context.Background(), &httptrace.ClientTrace{
+				GotConn: func(info httptrace.GotConnInfo) {
+					if info.Reused {
+						t.Error("keyed bodyless write reused a connection")
+					}
+				},
+			})
+			if _, err := request(ctx, Request{Params: map[string]string{"id": "fixture"}, Headers: map[string]string{"Idempotency-Key": "fixture-once"}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
+
+func TestBotRequiresBearer(t *testing.T) {
+	client, err := New("https://api.example.test", nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.Bot.ListBotEvents(context.Background(), Request{})
+	var fault *Error
+	if !errors.As(err, &fault) || fault.Code != "missing_bearer" {
+		t.Fatalf("missing bot credentials: %v", err)
 	}
 }

@@ -16,7 +16,8 @@ func TestPublicConsumerSurface(t *testing.T) {
 	var siteCall func(context.Context, nexusapiclient.Request) (*nexusapiclient.Response, error) = client.Site.ListResources
 	var personalCall func(context.Context, nexusapiclient.Request) (*nexusapiclient.Response, error) = client.Personal.CreateResource
 	var oauthCall func(context.Context, nexusapiclient.Request) (*nexusapiclient.Response, error) = client.OAuth.GetOAuthUserinfo
-	if siteCall == nil || personalCall == nil || oauthCall == nil {
+	var botCall func(context.Context, nexusapiclient.Request) (*nexusapiclient.Response, error) = client.Bot.ReplyBotEvent
+	if siteCall == nil || personalCall == nil || oauthCall == nil || botCall == nil {
 		t.Fatal("public operation methods are unavailable")
 	}
 }

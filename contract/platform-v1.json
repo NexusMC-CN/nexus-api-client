@@ -1,6 +1,6 @@
 {
   "version": "platform-v1",
-  "sourceRevision": "3b54d754eb166304f1e49cca03ddfcc389f073a4",
+  "sourceRevision": "857e7eb34316a52ab3fc9f8a5fc8046de687c840",
   "operations": [
     {
       "key": "site.searchContent",
@@ -306,6 +306,168 @@
       "key": "personal.updateOrganization",
       "method": "PUT",
       "path": "/v1/personal/organizations/{slug}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "bot.listBotEvents",
+      "method": "GET",
+      "path": "/v1/bots/me/events",
+      "auth": "required-bot"
+    },
+    {
+      "key": "bot.replyBotEvent",
+      "method": "POST",
+      "path": "/v1/bots/me/replies",
+      "auth": "required-bot"
+    },
+    {
+      "key": "site.listKnowledgeBases",
+      "method": "GET",
+      "path": "/v1/site/knowledge-bases",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "personal.personalListKnowledgeBases",
+      "method": "GET",
+      "path": "/v1/personal/knowledge-bases",
+      "auth": "required-machine"
+    },
+    {
+      "key": "site.getKnowledgeBase",
+      "method": "GET",
+      "path": "/v1/site/knowledge-bases/{slug}",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "personal.personalGetKnowledgeBase",
+      "method": "GET",
+      "path": "/v1/personal/knowledge-bases/{slug}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "site.getKnowledgePage",
+      "method": "GET",
+      "path": "/v1/site/knowledge-bases/{slug}/pages/{page_id}",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "personal.personalGetKnowledgePage",
+      "method": "GET",
+      "path": "/v1/personal/knowledge-bases/{slug}/pages/{page_id}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "site.getKnowledgePageBySlug",
+      "method": "GET",
+      "path": "/v1/site/knowledge-bases/{slug}/page-slugs/{page_slug}",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "personal.personalGetKnowledgePageBySlug",
+      "method": "GET",
+      "path": "/v1/personal/knowledge-bases/{slug}/page-slugs/{page_slug}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "site.getKnowledgeTerm",
+      "method": "GET",
+      "path": "/v1/site/knowledge-terms/{name}",
+      "auth": "optional-machine"
+    },
+    {
+      "key": "personal.personalGetKnowledgeTerm",
+      "method": "GET",
+      "path": "/v1/personal/knowledge-terms/{name}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.listOwnKnowledgeBases",
+      "method": "GET",
+      "path": "/v1/personal/users/me/knowledge-bases",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.listOwnKnowledgeReviews",
+      "method": "GET",
+      "path": "/v1/personal/users/me/knowledge-reviews",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.manageKnowledgeBase",
+      "method": "GET",
+      "path": "/v1/personal/knowledge-bases/{slug}/manage",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.listKnowledgePages",
+      "method": "GET",
+      "path": "/v1/personal/knowledge-bases/{slug}/pages/manage",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.manageKnowledgePage",
+      "method": "GET",
+      "path": "/v1/personal/knowledge-bases/{slug}/pages/{page_id}/manage",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.createKnowledgeBase",
+      "method": "POST",
+      "path": "/v1/personal/knowledge-bases",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.updateKnowledgeBase",
+      "method": "PATCH",
+      "path": "/v1/personal/knowledge-bases/{slug}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.createKnowledgePage",
+      "method": "POST",
+      "path": "/v1/personal/knowledge-bases/{slug}/pages",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.updateKnowledgePage",
+      "method": "PUT",
+      "path": "/v1/personal/knowledge-bases/{slug}/pages/{page_id}",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.updateKnowledgeStructure",
+      "method": "PUT",
+      "path": "/v1/personal/knowledge-bases/{slug}/structure",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.submitKnowledgeBase",
+      "method": "POST",
+      "path": "/v1/personal/knowledge-bases/{slug}/submit",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.submitKnowledgePage",
+      "method": "POST",
+      "path": "/v1/personal/knowledge-bases/{slug}/pages/{page_id}/submit",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.submitKnowledgeStructure",
+      "method": "POST",
+      "path": "/v1/personal/knowledge-bases/{slug}/structure/submit",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.requestKnowledgeTerm",
+      "method": "POST",
+      "path": "/v1/personal/knowledge-bases/{slug}/terms",
+      "auth": "required-machine"
+    },
+    {
+      "key": "personal.withdrawKnowledgeReview",
+      "method": "POST",
+      "path": "/v1/personal/knowledge-bases/{slug}/reviews/{id}/withdraw",
       "auth": "required-machine"
     }
   ]

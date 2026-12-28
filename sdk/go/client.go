@@ -1,5 +1,5 @@
 // Package nexusapiclient is a small, dependency-free client for the frozen
-// public platform-v1 HTTP contract. It never retries requests or follows redirects.
+// public platform-v1 HTTP contract. It does not retry failed API responses or follow redirects.
 package nexusapiclient
 
 import (
@@ -10,11 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var ErrRedirect = errors.New("nexus-api-client: redirect refused")
@@ -24,6 +26,7 @@ const maxResponseBody = 8 << 20
 const maxRequestHeaderBytes = 16 << 10
 const maxIfNoneMatchBytes = 4096
 const maxAuthorizationHeaderBytes = 4096
+const maxIdempotencyKeyBytes = 160
 
 type Error struct {
 	Status            int `json:"status"`
@@ -79,17 +82,20 @@ type Response struct {
 }
 
 type Client struct {
-	base     string
-	http     *http.Client
-	token    string
-	oauth    Options
-	Site     SiteClient
-	Personal PersonalClient
-	OAuth    OAuthClient
+	keyedWriteTransport *http.Transport
+	base                string
+	http                *http.Client
+	token               string
+	oauth               Options
+	Site                SiteClient
+	Personal            PersonalClient
+	OAuth               OAuthClient
+	Bot                 BotClient
 }
 type SiteClient struct{ c *Client }
 type PersonalClient struct{ c *Client }
 type OAuthClient struct{ c *Client }
+type BotClient struct{ c *Client }
 
 func New(baseURL string, httpClient *http.Client, bearerToken string) (*Client, error) {
 	return NewWithOptions(baseURL, httpClient, bearerToken, Options{})
@@ -113,6 +119,17 @@ func NewWithOptions(baseURL string, httpClient *http.Client, bearerToken string,
 	c.Site = SiteClient{c}
 	c.Personal = PersonalClient{c}
 	c.OAuth = OAuthClient{c}
+	c.Bot = BotClient{c}
+	transport := h.Transport
+	if transport == nil {
+		transport = http.DefaultTransport
+	}
+	if standard, ok := transport.(*http.Transport); ok {
+		// A bodyless write with an Idempotency-Key otherwise looks replayable
+		// to net/http. Use a fresh connection for that request.
+		c.keyedWriteTransport = standard.Clone()
+		c.keyedWriteTransport.DisableKeepAlives = true
+	}
 	return c, nil
 }
 
@@ -123,6 +140,10 @@ func (c *Client) do(ctx context.Context, method, p string, r Request) (*Response
 	etagAllowed := strings.HasSuffix(p, "/updates") && (strings.HasPrefix(p, "/v1/site/resources/") || strings.HasPrefix(p, "/v1/personal/resources/"))
 	redirectAllowed := p == "/v1/oauth2/authorize"
 	oauthFormAllowed := p == "/v1/oauth2/token" || p == "/v1/oauth2/revoke"
+	keyed, err := checkIdempotencyKey(r.Headers, strings.HasPrefix(p, "/v1/personal/") && method != http.MethodGet)
+	if err != nil {
+		return nil, err
+	}
 	if r.ETag && !etagAllowed {
 		return nil, fmt.Errorf("%w: ETag is only supported for resource updates", ErrInvalidRequest)
 	}
@@ -177,6 +198,11 @@ func (c *Client) do(ctx context.Context, method, p string, r Request) (*Response
 	if err != nil {
 		return nil, err
 	}
+	if method != http.MethodGet && method != http.MethodHead {
+		// When a write has a body, clearing this hook keeps net/http from
+		// replaying it on a stale pooled connection after a response error.
+		req.GetBody = nil
+	}
 	req.Header.Set("Accept", "application/json")
 	if r.Body != nil {
 		if r.Form {
@@ -207,6 +233,11 @@ func (c *Client) do(ctx context.Context, method, p string, r Request) (*Response
 		return nil, fmt.Errorf("%w: request headers exceed 16 KiB", ErrInvalidRequest)
 	}
 	h := *c.http
+	bodyless := req.Body == nil || req.Body == http.NoBody
+	write := method != http.MethodGet && method != http.MethodHead
+	if write && bodyless && c.keyedWriteTransport != nil && (keyed || hasHeader(r.Headers, "X-Idempotency-Key")) {
+		h.Transport = c.keyedWriteTransport
+	}
 	h.CheckRedirect = func(next *http.Request, via []*http.Request) error {
 		if r.AllowRedirect {
 			return http.ErrUseLastResponse
@@ -246,6 +277,25 @@ func (c *Client) do(ctx context.Context, method, p string, r Request) (*Response
 	}
 	out := &Response{Status: res.StatusCode, ETag: etag, Data: json.RawMessage(data)}
 	return out, nil
+}
+
+func checkIdempotencyKey(headers map[string]string, allowed bool) (bool, error) {
+	found := false
+	for name, value := range headers {
+		if !strings.EqualFold(name, "Idempotency-Key") {
+			continue
+		}
+		if !allowed || found || strings.TrimSpace(value) == "" || len(value) > maxIdempotencyKeyBytes || !utf8.ValidString(value) {
+			return false, fmt.Errorf("%w: invalid Idempotency-Key", ErrInvalidRequest)
+		}
+		for _, char := range value {
+			if char < 32 || char == 127 {
+				return false, fmt.Errorf("%w: invalid Idempotency-Key", ErrInvalidRequest)
+			}
+		}
+		found = true
+	}
+	return found, nil
 }
 
 func encodeBasicPart(value string) string {
@@ -359,7 +409,15 @@ func decodeError(res *http.Response, b []byte) error {
 	if f.Message == "" {
 		f.Message = http.StatusText(res.StatusCode)
 	}
-	return &Error{Status: f.Status, Code: f.Code, Message: f.Message, RetryAfterSeconds: f.RetryAfterSeconds, HeaderRetryAfter: res.Header.Get("Retry-After"), OAuthError: oauthError, ErrorDescription: f.ErrorDescription}
+	retryHeader := res.Header.Get("Retry-After")
+	if f.RetryAfterSeconds <= 0 {
+		if seconds, err := strconv.ParseUint(strings.TrimSpace(retryHeader), 10, 53); err == nil {
+			f.RetryAfterSeconds = float64(seconds)
+		} else if until, err := http.ParseTime(retryHeader); err == nil {
+			f.RetryAfterSeconds = max(0, math.Ceil(time.Until(until).Seconds()))
+		}
+	}
+	return &Error{Status: f.Status, Code: f.Code, Message: f.Message, RetryAfterSeconds: f.RetryAfterSeconds, HeaderRetryAfter: retryHeader, OAuthError: oauthError, ErrorDescription: f.ErrorDescription}
 }
 func addQuery(q url.Values, k string, v any) {
 	switch x := v.(type) {

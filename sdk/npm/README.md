@@ -1,18 +1,17 @@
-# @nexusmc/nexus-api-client
+# @nexusmc-cn/nexus-api-client
 
-ESM client for the NexusMC Platform v1 HTTP API in Node.js and browsers with Fetch. The [coverage snapshot](../../contract/platform-v1.json) lists all 78 operations under the API gateway's `/v1/site`, `/v1/personal`, `/v1/oauth2`, and `/v1/bots` routes.
+ESM client for the NexusMC Platform v1 HTTP API in Node.js and browsers with Fetch. The [coverage snapshot](https://github.com/NexusMC-CN/nexus-api-client/blob/main/contract/platform-v1.json) lists all 78 operations under the API gateway's `/v1/site`, `/v1/personal`, `/v1/oauth2`, and `/v1/bots` routes.
 
-From the repository root, install dependencies and create a tarball.
+Install the SDK in your application.
 
 ```sh
-pnpm --dir sdk/npm install --frozen-lockfile
-pnpm --dir sdk/npm pack
+npm install @nexusmc-cn/nexus-api-client@0.1.0
 ```
 
-Install the generated `.tgz` in your application with `npm install /path/to/nexusmc-nexus-api-client-0.1.0.tgz`. Use your deployment's API gateway origin in `baseUrl`. The examples use the local gateway's default address.
+Use your deployment's API gateway origin in `baseUrl`. The examples use the local gateway's default address.
 
 ```ts
-import { buildAuthorizationUrl, createNexusApiClient } from '@nexusmc/nexus-api-client';
+import { buildAuthorizationUrl, createNexusApiClient } from '@nexusmc-cn/nexus-api-client';
 
 const api = createNexusApiClient({
   baseUrl: 'http://127.0.0.1:4520',

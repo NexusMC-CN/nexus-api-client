@@ -1,9 +1,9 @@
 {
-  "name": "@nexusmc/nexus-api-client",
+  "name": "@nexusmc-cn/nexus-api-client",
   "version": "0.1.0",
   "description": "Node.js ESM client for the frozen NexusMC Platform v1 HTTP API",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "packageManager": "pnpm@11.25.0",
   "engines": {
     "node": "^22.19.0 || ^24.11.0 || >=26.0.0",

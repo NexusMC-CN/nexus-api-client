@@ -1,6 +1,16 @@
 # Nexus API Client for Go
 
-Standard-library Go client for the NexusMC Platform v1 HTTP API. The [coverage snapshot](../../contract/platform-v1.json) lists the API gateway routes used by the client.
+Standard-library Go client for the NexusMC Platform v1 HTTP API. The [coverage snapshot](https://github.com/NexusMC-CN/nexus-api-client/blob/main/contract/platform-v1.json) lists the API gateway routes used by the client.
+
+## Install
+
+Run this in your application directory that contains `go.mod`.
+
+```sh
+go get github.com/NexusMC-CN/nexus-api-client/sdk/go@v0.1.0
+```
+
+## Usage
 
 `New` accepts the API gateway's HTTP(S) origin, an optional caller-owned `http.Client`, and an optional bearer token. `NewWithOptions` additionally accepts `Options{OAuthClientID, OAuthClientSecret, OAuthBasicAuth}` for confidential OAuth token and revoke calls. Those calls use form encoding and Basic authentication when configured. With Basic disabled, credentials stay in the form body. The client sends requests without cookies and refuses API redirects. `OAuth.AuthorizeOAuth` returns the provider's 3xx response and `Location` header for browser navigation. Failed API responses and writes that receive a response error are returned to the caller. A custom HTTP transport controls its own retry behavior.
 

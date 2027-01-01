@@ -2,10 +2,23 @@
 
 NexusMC 开放中心开发包，提供 TypeScript（ESM）和 Go 客户端，通过 API 网关访问 Platform v1 HTTP API。
 
-## 客户端 SDK
+## 安装
 
-- [npm SDK](sdk/npm/README.md) 位于 `sdk/npm`，包名为 `@nexusmc/nexus-api-client`。
-- [Go SDK](sdk/go/README.md) 位于 `sdk/go`，模块路径为 `github.com/NexusMC-CN/nexus-api-client/sdk/go`。
+在使用 SDK 的项目中安装对应客户端。
+
+**TypeScript**
+
+```sh
+npm install @nexusmc-cn/nexus-api-client@0.1.0
+```
+
+**Go**
+
+```sh
+go get github.com/NexusMC-CN/nexus-api-client/sdk/go@v0.1.0
+```
+
+Go 项目需要自己的 `go.mod`。用法见 [TypeScript README](sdk/npm/README.md) 和 [Go README](sdk/go/README.md)。
 
 本地网关的默认地址为 `http://127.0.0.1:4520`。部署时使用接口参考列出的 API 网关 origin，路径由客户端拼接。
 
@@ -27,3 +40,7 @@ pnpm sdk:check
 两套 SDK 提供 `/v1/site`、`/v1/personal`、`/v1/oauth2` 和 `/v1/bots` 下的 78 个 HTTP 操作，涵盖公开内容、个人内容管理、应用授权及机器人事件查询和回复。机器人事件流使用独立的 WebSocket 接口。
 
 [契约测试快照](contract/platform-v1.json) 保存各操作的标识、HTTP 方法、公开路径和认证模式。测试用它分别核对两套客户端。维护者新增或修改 SDK 操作时，应以 `forum-web` 的 Platform v1 网关契约为准，同步更新快照及其 `sourceRevision`。
+
+## 许可证
+
+SDK 源码采用 [MIT 许可证](LICENSE)。
